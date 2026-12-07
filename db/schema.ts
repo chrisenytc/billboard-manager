@@ -53,9 +53,7 @@ export const billboards = sqliteTable(
   {
     id: idColumn(),
     refId: text("ref_id").notNull(),
-    imageId: text("image_id")
-      .notNull()
-      .references(() => images.id),
+    imageId: text("image_id").references(() => images.id),
     websiteId: text("website_id")
       .notNull()
       .references(() => websites.id),

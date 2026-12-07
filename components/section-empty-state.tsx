@@ -40,8 +40,8 @@ export function SectionEmptyState({
   tone,
   preview,
 }: {
-  title: string;
-  description: string;
+  title?: string;
+  description?: string;
   emptyTitle: string;
   emptyDescription: string;
   icon: LucideIcon;
@@ -52,10 +52,12 @@ export function SectionEmptyState({
 
   return (
     <div className="flex flex-1 flex-col gap-6">
-      <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-        <p className="text-muted-foreground">{description}</p>
-      </div>
+      {title ? (
+        <div className="flex flex-col gap-2">
+          <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+          <p className="text-muted-foreground">{description}</p>
+        </div>
+      ) : null}
       <Card className={cn("relative min-h-[32rem] flex-1", colors.card)}>
         <div
           aria-hidden="true"
