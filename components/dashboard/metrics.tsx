@@ -104,7 +104,9 @@ export async function MonthlyVisitsMetric() {
 
   return (
     <MetricCard
-      label="Visits this month"
+      label={
+        metrics.monthlyVisits === 1 ? "Visit this month" : "Visits this month"
+      }
       value={metrics.monthlyVisits}
       icon={EyeIcon}
       tone="cyan"

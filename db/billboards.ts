@@ -147,6 +147,26 @@ function linkedRecords(websiteId: string, imageId: string) {
   return null;
 }
 
+export function registerBillboardVisit(billboardId: string) {
+  const id = billboardId.trim();
+
+  if (!id) return false;
+
+  return db.transaction((tx) => {
+    const [billboard] = tx
+      .select({ id: billboards.id })
+      .from(billboards)
+      .where(and(eq(billboards.id, id), eq(billboards.status, "active")))
+      .all();
+
+    if (!billboard) return false;
+
+    tx.insert(visits).values({ billboardId: billboard.id }).run();
+
+    return true;
+  });
+}
+
 export function insertBillboard(input: {
   name: string;
   location: string;

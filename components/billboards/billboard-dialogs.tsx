@@ -79,6 +79,7 @@ import {
   removeBlockedMessage,
 } from "@/lib/billboard-form";
 import { cn } from "@/lib/utils";
+import { visitCountLabel } from "@/lib/visit-count";
 
 const emptyFormState: BillboardFormState = { ok: false };
 const emptyDeleteState: BillboardActionState = { ok: false };
@@ -256,7 +257,7 @@ export function BillboardSign({
           ) : null}
           {visitCount !== null ? (
             <span className="absolute right-2 bottom-2 rounded-full bg-black/60 px-2 py-1 text-xs font-medium text-white ring-1 ring-white/15">
-              {visitCount === 1 ? "1 visit" : `${visitCount} visits`}
+              {visitCountLabel(visitCount)}
             </span>
           ) : null}
         </div>
@@ -836,11 +837,9 @@ function RemoveBillboardButton({
   }
 
   const visitNote =
-    billboard.visitCount === 1
-      ? " Its 1 visit will be removed with it."
-      : billboard.visitCount > 1
-        ? ` Its ${billboard.visitCount} visits will be removed with it.`
-        : "";
+    billboard.visitCount > 0
+      ? ` Its ${visitCountLabel(billboard.visitCount)} will be removed with it.`
+      : "";
 
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>
