@@ -1,0 +1,1 @@
+ALTER TABLE `billboards` ADD `billboard_image_url` text;

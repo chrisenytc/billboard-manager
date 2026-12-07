@@ -6,6 +6,7 @@ import {
   CircleCheckIcon,
   CirclePlayIcon,
   CopyIcon,
+  DownloadIcon,
   Loader2Icon,
   PauseIcon,
   PencilIcon,
@@ -43,7 +44,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Dialog,
   DialogClose,
@@ -149,7 +150,7 @@ export function BillboardRow({
           <CopyValue label="Reference ID" value={billboard.refId} />
         </div>
         <BillboardSign
-          imageUrl={billboard.imageUrl}
+          imageUrl={billboard.billboardImageUrl ?? billboard.imageUrl}
           alt={billboard.imageName ?? billboard.name}
           visitCount={billboard.visitCount}
           expandable
@@ -692,6 +693,7 @@ function BillboardActions({
         <p className="px-1 text-xs font-medium text-muted-foreground">Manage</p>
         <div className="grid gap-1">
           <EditBillboardButton billboard={billboard} options={options} />
+          <DownloadBillboardButton billboard={billboard} />
           <RemoveBillboardButton billboard={billboard} />
         </div>
       </div>
@@ -894,6 +896,35 @@ function EditBillboardButton({
         ) : null}
       </DialogContent>
     </Dialog>
+  );
+}
+
+function DownloadBillboardButton({
+  billboard,
+}: {
+  billboard: BillboardListItem;
+}) {
+  if (!billboard.billboardImageUrl) {
+    return (
+      <BlockedButton
+        label="Download"
+        message="This billboard has no generated image."
+        icon={<DownloadIcon />}
+      />
+    );
+  }
+
+  return (
+    <a
+      href={`/billboard/${billboard.id}/image`}
+      className={cn(
+        buttonVariants({ variant: "outline", size: "sm" }),
+        actionButtonClass,
+      )}
+    >
+      <DownloadIcon />
+      Download
+    </a>
   );
 }
 

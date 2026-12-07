@@ -59,6 +59,7 @@ export const billboards = sqliteTable(
       .references(() => websites.id),
     name: text("name").notNull(),
     location: text("location").notNull(),
+    billboardImageUrl: text("billboard_image_url"),
     status: text("status", { enum: billboardStatuses })
       .notNull()
       .default("created"),

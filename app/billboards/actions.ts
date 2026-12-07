@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import {
+  billboardSources,
   changeBillboardStatus,
   insertBillboard,
   removeBillboard,
@@ -11,6 +12,16 @@ import {
   type BillboardFieldErrors,
   billboardFieldErrors,
 } from "@/lib/billboard-form";
+import {
+  BillboardImageError,
+  billboardVisitUrl,
+  composeBillboardImage,
+} from "@/lib/billboard-image";
+import {
+  deleteImageObject,
+  StorageError,
+  uploadImageObject,
+} from "@/lib/storage";
 
 export type BillboardFormState = {
   ok: boolean;
@@ -82,10 +93,51 @@ export async function createBillboard(
     return formNotice({ ok: false, fieldErrors: fields.fieldErrors });
   }
 
-  const result = insertBillboard(fields);
+  const sources = billboardSources(fields.websiteId, fields.imageId);
 
-  if (!result.ok) {
-    return formNotice({ ok: false, error: result.error });
+  if (!sources.ok) {
+    return formNotice({ ok: false, error: sources.error });
+  }
+
+  const id = crypto.randomUUID();
+  let billboardImageUrl: string | undefined;
+
+  try {
+    const bytes = await composeBillboardImage({
+      sourceUrl: sources.imageUrl,
+      visitUrl: billboardVisitUrl(sources.domain, id),
+    });
+    billboardImageUrl = await uploadImageObject({
+      bytes,
+      contentType: "image/png",
+      extension: ".png",
+    });
+    const result = insertBillboard({
+      id,
+      name: fields.name,
+      location: fields.location,
+      refId: fields.refId,
+      websiteId: fields.websiteId,
+      imageId: fields.imageId,
+      billboardImageUrl,
+    });
+
+    if (!result.ok) {
+      await deleteImageObject(billboardImageUrl).catch(() => undefined);
+      return formNotice({ ok: false, error: result.error });
+    }
+  } catch (error) {
+    if (billboardImageUrl) {
+      await deleteImageObject(billboardImageUrl).catch(() => undefined);
+    }
+
+    return formNotice({
+      ok: false,
+      error:
+        error instanceof BillboardImageError || error instanceof StorageError
+          ? error.message
+          : "Could not create the billboard image.",
+    });
   }
 
   refreshBillboardViews();
@@ -161,6 +213,20 @@ export async function deleteBillboard(
 
   if (!result.ok) {
     return result;
+  }
+
+  if (result.billboardImageUrl) {
+    try {
+      await deleteImageObject(result.billboardImageUrl);
+    } catch (error) {
+      return {
+        ok: false,
+        error:
+          error instanceof StorageError
+            ? error.message
+            : "Could not remove the stored file.",
+      };
+    }
   }
 
   refreshBillboardViews();

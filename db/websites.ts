@@ -13,7 +13,7 @@ export type WebsiteListItem = {
 };
 
 export type RemoveWebsiteResult =
-  | { ok: true }
+  | { ok: true; billboardImageUrls: string[] }
   | {
       ok: false;
       error: string;
@@ -94,7 +94,10 @@ export function removeWebsite(id: string): RemoveWebsiteResult {
     }
 
     const linked = tx
-      .select({ id: billboards.id })
+      .select({
+        id: billboards.id,
+        billboardImageUrl: billboards.billboardImageUrl,
+      })
       .from(billboards)
       .where(eq(billboards.websiteId, id))
       .all();
@@ -115,6 +118,11 @@ export function removeWebsite(id: string): RemoveWebsiteResult {
       return { ok: false, error: "This website no longer exists." };
     }
 
-    return { ok: true };
+    return {
+      ok: true,
+      billboardImageUrls: linked.flatMap((row) =>
+        row.billboardImageUrl ? [row.billboardImageUrl] : [],
+      ),
+    };
   });
 }

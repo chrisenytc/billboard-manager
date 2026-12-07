@@ -32,13 +32,14 @@ export type BillboardListItem = {
   imageId: string | null;
   imageName: string | null;
   imageUrl: string | null;
+  billboardImageUrl: string | null;
   websiteId: string;
   websiteName: string;
   visitCount: number;
 };
 
 export type BillboardMutationResult =
-  | { ok: true }
+  | { ok: true; billboardImageUrl?: string | null }
   | {
       ok: false;
       error: string;
@@ -84,6 +85,7 @@ export const listBillboards = cache(async (): Promise<BillboardListItem[]> => {
       imageId: billboards.imageId,
       imageName: images.name,
       imageUrl: images.imageUrl,
+      billboardImageUrl: billboards.billboardImageUrl,
       websiteId: billboards.websiteId,
       websiteName: websites.name,
       createdAt: billboards.createdAt,
@@ -102,6 +104,7 @@ export const listBillboards = cache(async (): Promise<BillboardListItem[]> => {
       billboards.imageId,
       images.name,
       images.imageUrl,
+      billboards.billboardImageUrl,
       billboards.websiteId,
       websites.name,
       billboards.createdAt,
@@ -118,6 +121,7 @@ export const listBillboards = cache(async (): Promise<BillboardListItem[]> => {
     imageId: row.imageId,
     imageName: row.imageName,
     imageUrl: row.imageUrl,
+    billboardImageUrl: row.billboardImageUrl,
     websiteId: row.websiteId,
     websiteName: row.websiteName,
     visitCount: Number(row.visitCount ?? 0),
@@ -167,12 +171,54 @@ export function registerBillboardVisit(billboardId: string) {
   });
 }
 
+export function billboardSources(websiteId: string, imageId: string) {
+  const [website] = db
+    .select({ domain: websites.domain })
+    .from(websites)
+    .where(eq(websites.id, websiteId))
+    .all();
+  const [image] = db
+    .select({ imageUrl: images.imageUrl })
+    .from(images)
+    .where(eq(images.id, imageId))
+    .all();
+
+  if (!website) {
+    return { ok: false as const, error: "Choose a website that still exists." };
+  }
+
+  if (!image?.imageUrl) {
+    return { ok: false as const, error: "Choose an image that still exists." };
+  }
+
+  return {
+    ok: true as const,
+    domain: website.domain,
+    imageUrl: image.imageUrl,
+  };
+}
+
+export function billboardDownload(id: string) {
+  const [billboard] = db
+    .select({
+      name: billboards.name,
+      billboardImageUrl: billboards.billboardImageUrl,
+    })
+    .from(billboards)
+    .where(eq(billboards.id, id))
+    .all();
+
+  return billboard ?? null;
+}
+
 export function insertBillboard(input: {
+  id: string;
   name: string;
   location: string;
   refId: string;
   websiteId: string;
   imageId: string;
+  billboardImageUrl: string;
 }): BillboardMutationResult {
   const refId = input.refId.trim();
   const missing = linkedRecords(input.websiteId, input.imageId);
@@ -187,11 +233,13 @@ export function insertBillboard(input: {
 
   db.insert(billboards)
     .values({
+      id: input.id,
       refId,
       name: input.name,
       location: input.location,
       websiteId: input.websiteId,
       imageId: input.imageId,
+      billboardImageUrl: input.billboardImageUrl,
       status: "created",
     })
     .run();
@@ -312,7 +360,10 @@ export function changeBillboardStatus(
 export function removeBillboard(id: string): BillboardMutationResult {
   return db.transaction((tx) => {
     const [current] = tx
-      .select({ status: billboards.status })
+      .select({
+        status: billboards.status,
+        billboardImageUrl: billboards.billboardImageUrl,
+      })
       .from(billboards)
       .where(eq(billboards.id, id))
       .all();
@@ -337,6 +388,6 @@ export function removeBillboard(id: string): BillboardMutationResult {
       return { ok: false, error: "This billboard no longer exists." };
     }
 
-    return { ok: true };
+    return { ok: true, billboardImageUrl: current.billboardImageUrl };
   });
 }

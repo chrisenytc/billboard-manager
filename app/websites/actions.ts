@@ -6,6 +6,7 @@ import {
   removeWebsite,
   updateWebsiteRecord,
 } from "@/db/websites";
+import { deleteImageObject, StorageError } from "@/lib/storage";
 import {
   normalizeWebsiteDomain,
   type WebsiteFieldErrors,
@@ -124,6 +125,20 @@ export async function deleteWebsite(
 
   if (!result.ok) {
     return deleteNotice({ ok: false, error: result.error });
+  }
+
+  for (const imageUrl of result.billboardImageUrls) {
+    try {
+      await deleteImageObject(imageUrl);
+    } catch (error) {
+      return deleteNotice({
+        ok: false,
+        error:
+          error instanceof StorageError
+            ? error.message
+            : "Could not remove the stored file.",
+      });
+    }
   }
 
   refreshWebsiteViews();
