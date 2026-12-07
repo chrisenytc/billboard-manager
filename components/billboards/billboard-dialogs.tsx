@@ -152,6 +152,7 @@ export function BillboardRow({
           imageUrl={billboard.imageUrl}
           alt={billboard.imageName ?? billboard.name}
           visitCount={billboard.visitCount}
+          expandable
         />
       </div>
       <BillboardActions billboard={billboard} options={options} />
@@ -233,39 +234,117 @@ export function BillboardSign({
   imageUrl,
   alt,
   visitCount,
+  expandable = false,
 }: {
   imageUrl: string | null;
   alt: string;
   visitCount: number | null;
+  expandable?: boolean;
 }) {
   const [failed, setFailed] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [measured, setMeasured] = useState<{
+    url: string;
+    width: number;
+    height: number;
+  } | null>(null);
   const showImage = Boolean(imageUrl) && !failed;
+  const canExpand = expandable && showImage;
+  const size = measured?.url === imageUrl ? measured : null;
+  const horizontal = size !== null && size.width > size.height;
+
+  function rememberSize(image: HTMLImageElement) {
+    if (!imageUrl || image.naturalWidth === 0 || image.naturalHeight === 0) {
+      return;
+    }
+    setMeasured((current) =>
+      current?.url === imageUrl &&
+      current.width === image.naturalWidth &&
+      current.height === image.naturalHeight
+        ? current
+        : {
+            url: imageUrl,
+            width: image.naturalWidth,
+            height: image.naturalHeight,
+          },
+    );
+  }
+
+  const face = (
+    <div
+      className={cn(
+        "relative overflow-hidden rounded-xl",
+        horizontal ? "w-full" : "h-32",
+        showImage
+          ? "bg-black/55"
+          : "bg-linear-to-br from-violet-300/45 via-fuchsia-400/20 to-transparent",
+      )}
+      style={
+        horizontal && size
+          ? { aspectRatio: `${size.width} / ${size.height}` }
+          : undefined
+      }
+    >
+      {showImage ? (
+        // Stored files are served by object storage, outside the image optimizer.
+        // biome-ignore lint/performance/noImgElement: billboard artwork comes from object storage
+        <img
+          ref={(node) => {
+            if (node?.complete) rememberSize(node);
+          }}
+          src={imageUrl ?? undefined}
+          alt={canExpand ? "" : alt}
+          className="absolute inset-0 size-full object-contain"
+          onLoad={(event) => rememberSize(event.currentTarget)}
+          onError={() => setFailed(true)}
+        />
+      ) : null}
+      {visitCount !== null ? (
+        <span className="absolute right-2 bottom-2 rounded-full bg-black/60 px-2 py-1 text-xs font-medium text-white ring-1 ring-white/15">
+          {visitCountLabel(visitCount)}
+        </span>
+      ) : null}
+    </div>
+  );
 
   return (
     <div className="w-full max-w-sm">
       <div className="rounded-2xl border border-violet-300/25 bg-white/4 p-2 shadow-[0_24px_50px_-28px_rgba(167,139,250,0.9)]">
-        <div className="relative h-32 overflow-hidden rounded-xl bg-linear-to-br from-violet-300/45 via-fuchsia-400/20 to-transparent">
-          {showImage ? (
-            // Stored files are served by object storage, outside the image optimizer.
-            // biome-ignore lint/performance/noImgElement: billboard artwork comes from object storage
-            <img
-              src={imageUrl ?? undefined}
-              alt={alt}
-              className="absolute inset-0 size-full object-cover"
-              onError={() => setFailed(true)}
-            />
-          ) : null}
-          {visitCount !== null ? (
-            <span className="absolute right-2 bottom-2 rounded-full bg-black/60 px-2 py-1 text-xs font-medium text-white ring-1 ring-white/15">
-              {visitCountLabel(visitCount)}
-            </span>
-          ) : null}
-        </div>
+        {canExpand ? (
+          <button
+            type="button"
+            className="block w-full cursor-pointer rounded-xl text-left outline-none focus-visible:ring-2 focus-visible:ring-violet-300"
+            aria-label={`View ${alt}`}
+            onClick={() => setOpen(true)}
+          >
+            {face}
+          </button>
+        ) : (
+          face
+        )}
       </div>
       <div className="mx-auto flex w-[68%] justify-between px-6">
         <div className="h-8 w-1.5 rounded-b-full bg-linear-to-b from-violet-200/50 to-violet-300/10" />
         <div className="h-8 w-1.5 rounded-b-full bg-linear-to-b from-violet-200/50 to-violet-300/10" />
       </div>
+      {canExpand ? (
+        <Dialog open={open} onOpenChange={setOpen}>
+          <DialogContent className="max-h-[calc(100%-2rem)] w-fit max-w-[calc(100%-2rem)] overflow-auto p-3 pt-12 sm:max-w-5xl">
+            <DialogHeader className="sr-only">
+              <DialogTitle>{alt}</DialogTitle>
+              <DialogDescription>
+                Full image without cropping.
+              </DialogDescription>
+            </DialogHeader>
+            {/* biome-ignore lint/performance/noImgElement: billboard artwork comes from object storage */}
+            <img
+              src={imageUrl ?? undefined}
+              alt={alt}
+              className="mx-auto block max-h-[calc(100vh-8rem)] max-w-full object-contain"
+            />
+          </DialogContent>
+        </Dialog>
+      ) : null}
     </div>
   );
 }
