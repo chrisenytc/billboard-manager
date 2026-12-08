@@ -25,11 +25,12 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `npm run build && npx next start --port ${port}`,
+    command: "npm run build && npm run start:next",
     url: baseURL,
     timeout: 180_000,
     reuseExistingServer: false,
     env: {
+      PORT: String(port),
       DATABASE_URL:
         process.env.DATABASE_URL ??
         "postgres://billboard:billboard@127.0.0.1:5432/billboard",

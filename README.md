@@ -1,10 +1,7 @@
 ![Billboard Manager](banner.jpg)
 
-<div align="center">
+[![CI](https://github.com/chrisenytc/billboard-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/chrisenytc/billboard-manager/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) [![Node.js](https://img.shields.io/badge/node-26.14.0-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org/) [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/) [![Next.js](https://img.shields.io/badge/Next.js-16.5.1-000000?logo=nextdotjs)](https://nextjs.org/) [![Docker](https://img.shields.io/badge/ghcr.io-billboard--manager-2496ED?logo=docker&logoColor=white)](https://github.com/chrisenytc/billboard-manager/pkgs/container/billboard-manager)
 
-[![CI](https://github.com/chrisenytc/billboard-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/chrisenytc/billboard-manager/actions/workflows/ci.yml) [![Release image](https://github.com/chrisenytc/billboard-manager/actions/workflows/release-image.yml/badge.svg)](https://github.com/chrisenytc/billboard-manager/actions/workflows/release-image.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) [![Node.js](https://img.shields.io/badge/node-26.14.0-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org/) [![Next.js](https://img.shields.io/badge/Next.js-16.5.1-000000?logo=nextdotjs)](https://nextjs.org/) [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/) [![Docker](https://img.shields.io/badge/ghcr.io-billboard--manager-2496ED?logo=docker&logoColor=white)](https://github.com/chrisenytc/billboard-manager/pkgs/container/billboard-manager)
-
-</div>
 
 # Billboard Manager
 
@@ -14,9 +11,11 @@
 
 ## Quick start
 
-You need Node.js 26.14.0, Docker with Compose, and a copy of this repository.
+You need Node.js 26.14.0 and Docker with Compose.
 
 ```bash
+git clone git@github.com:chrisenytc/billboard-manager.git
+cd billboard-manager
 cp .env.example .env
 npm run dev
 ```
@@ -126,7 +125,7 @@ Vercel runs the Next.js server. Migrations still run on the first database conne
 | `npm run dev` | Build and start Compose for development. |
 | `npm start` | Build and start Compose with `.env.production`. |
 | `npm run build` | Production Next.js build. The Docker image runs this too. |
-| `npm run start:next` | Run the built Next.js server on the host. The UI tests use this. |
+| `npm run start:next` | Run the standalone server on the host. The UI tests use this. |
 | `npm run lint` | Biome lint. |
 | `npm run format` | Biome lint with fixes and formatting. |
 | `npm run typecheck` | TypeScript without emitting files. |
