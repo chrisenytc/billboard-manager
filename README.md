@@ -8,6 +8,10 @@
 
 > You keep a catalog of billboards, upload artwork, attach a destination site, and count visits from the QR code on each board. The app stores data in Postgres and files in any S3-compatible store. One Postgres driver is used for every provider, including a database you run yourself.
 
+## Screenshot
+
+![Billboard Manager Screenshot](screenshot.png)
+
 ## Quick start
 
 You need Node.js 26.14.0 and Docker with Compose.
