@@ -125,7 +125,7 @@ Vercel runs the Next.js server. Migrations still run on the first database conne
 | `npm run dev` | Build and start Compose for development. |
 | `npm start` | Build and start Compose with `.env.production`. |
 | `npm run build` | Production Next.js build. The Docker image runs this too. |
-| `npm run start:next` | Run the built Next.js server on the host. The UI tests use this. |
+| `npm run start:next` | Run the standalone server on the host. The UI tests use this. |
 | `npm run lint` | Biome lint. |
 | `npm run format` | Biome lint with fixes and formatting. |
 | `npm run typecheck` | TypeScript without emitting files. |
