@@ -38,6 +38,26 @@ Change that password after the first sign-in. The account is created only when t
 | Postgres  | `localhost:5432`                                                     |
 | SeaweedFS | `localhost:8333` (S3). Ports 8080, 8888, and 9333 are published too. |
 
+## Register a visit
+
+A visit is one request to the public registration route. No sign-in is required. Set the billboard to **Active** first. A new billboard starts as **Created**, and a Created, Paused, or Completed board does not record a visit.
+
+Copy the billboard id from its card, then request:
+
+```bash
+curl -sS "http://localhost:3000/billboard/BILLBOARD_ID/register"
+```
+
+The response is JSON:
+
+```json
+{ "registered": true }
+```
+
+`registered` is `true` only when that billboard exists and is Active. Any other id or status returns `{ "registered": false }` and stores nothing. Each `true` response adds one visit. The count shows on the billboard and on the dashboard.
+
+The QR code on the billboard image does not call this route. It opens the destination website with the id in the query string, for example `https://example.com?billboard_id=BILLBOARD_ID`. A localhost domain uses `http` instead of `https`. That site reads `billboard_id` and calls the registration route above.
+
 ## Configuration
 
 The app reads environment variables. It does not read secrets from the image.
