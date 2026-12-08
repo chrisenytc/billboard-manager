@@ -72,6 +72,16 @@ function readUserFields(formData: FormData, mode: "create" | "edit") {
   };
 }
 
+/**
+ * Creates an account. The role is always `USER`.
+ *
+ * The form may submit a role, but this action does not pass it through.
+ * Promotion happens on update, and the last administrator cannot be
+ * demoted there.
+ *
+ * @param _state - Previous form state. Unused.
+ * @param formData - Name, username, and password.
+ */
 export async function createUser(
   _state: UserFormState,
   formData: FormData,
@@ -93,7 +103,7 @@ export async function createUser(
     return formNotice({ ok: false, fieldErrors: fields.fieldErrors });
   }
 
-  const result = insertUser({
+  const result = await insertUser({
     name: fields.name,
     username: fields.username,
     passwordHash: hashPassword(fields.password),
@@ -140,7 +150,7 @@ export async function updateUser(
     return formNotice({ ok: false, fieldErrors: fields.fieldErrors });
   }
 
-  const result = updateUserRecord(id, {
+  const result = await updateUserRecord(id, {
     name: fields.name,
     username: fields.username,
     passwordHash: fields.password ? hashPassword(fields.password) : undefined,
@@ -176,7 +186,7 @@ export async function deleteUser(
     });
   }
 
-  const result = removeUser(id);
+  const result = await removeUser(id);
 
   if (!result.ok) {
     return deleteNotice({ ok: false, error: result.error });

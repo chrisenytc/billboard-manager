@@ -87,9 +87,9 @@ export function SignInForm() {
       toast.error(
         !username.trim() && !password
           ? "Enter a username and password."
-          : !username.trim()
-            ? "Enter a username."
-            : "Enter a password.",
+          : username.trim()
+            ? "Enter a password."
+            : "Enter a username.",
       );
     }
   }

@@ -9,6 +9,14 @@ export type WebsiteFieldErrors = {
   domain?: string;
 };
 
+/**
+ * Stores a domain with no scheme and no path.
+ *
+ * `billboardVisitUrl` adds `http` for localhost and `https` for everything
+ * else. Keeping a scheme here would produce a double scheme in the QR code.
+ *
+ * @param value - Domain as typed, possibly with a scheme or path.
+ */
 export function normalizeWebsiteDomain(value: string) {
   return value
     .trim()

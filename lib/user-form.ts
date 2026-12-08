@@ -1,3 +1,8 @@
+/**
+ * User field checks shared by create and update.
+ *
+ * Create still ignores the submitted role. See `createUser`.
+ */
 import { type UserRole, userRoles } from "@/db/schema";
 
 export const userNameMaxLength = 80;

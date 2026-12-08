@@ -3,8 +3,10 @@ import { defineConfig } from "drizzle-kit";
 export default defineConfig({
   schema: "./db/schema.ts",
   out: "./drizzle",
-  dialect: "sqlite",
+  dialect: "postgresql",
   dbCredentials: {
-    url: "./data/billboard.sqlite",
+    url:
+      process.env.DATABASE_URL ??
+      "postgres://billboard:billboard@127.0.0.1:5432/billboard",
   },
 });

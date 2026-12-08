@@ -1,7 +1,11 @@
+/**
+ * Image queries. A removed image nulls `billboards.image_id` and does not
+ * delete billboards, visits, or generated board images.
+ */
 import { and, count, desc, eq, ne, sql } from "drizzle-orm";
 import { connection } from "next/server";
 import { cache } from "react";
-import { db } from "./index";
+import { prepareDatabase } from "./index";
 import { billboards, images } from "./schema";
 
 export type ImageListItem = {
@@ -24,11 +28,12 @@ const blockedImageMessage =
 
 export const listImages = cache(async (): Promise<ImageListItem[]> => {
   await connection();
+  const database = await prepareDatabase();
 
   const blockingBillboardCount = sql<number>`coalesce(sum(case when ${billboards.id} is not null and ${billboards.status} != 'completed' then 1 else 0 end), 0)`;
   const completedBillboardCount = sql<number>`coalesce(sum(case when ${billboards.status} = 'completed' then 1 else 0 end), 0)`;
 
-  const rows = db
+  const rows = await database
     .select({
       id: images.id,
       name: images.name,
@@ -40,8 +45,7 @@ export const listImages = cache(async (): Promise<ImageListItem[]> => {
     .from(images)
     .leftJoin(billboards, eq(billboards.imageId, images.id))
     .groupBy(images.id, images.name, images.imageUrl, images.createdAt)
-    .orderBy(desc(images.createdAt))
-    .all();
+    .orderBy(desc(images.createdAt));
 
   return rows.map((row) => ({
     id: row.id,
@@ -52,44 +56,54 @@ export const listImages = cache(async (): Promise<ImageListItem[]> => {
   }));
 });
 
-export function insertImage(input: { name: string; imageUrl: string }) {
-  db.insert(images).values(input).run();
+export async function insertImage(input: { name: string; imageUrl: string }) {
+  const database = await prepareDatabase();
+  await database.insert(images).values(input);
 }
 
-export function removeImageRecord(id: string): RemoveImageResult {
-  return db.transaction((tx) => {
-    const [blocking] = tx
+/**
+ * Deletes the source image when no in-progress billboard still uses it.
+ *
+ * Completed billboards keep their rows. Their `image_id` becomes null.
+ * The returned `imageUrl` is the source object, not `billboard_image_url`.
+ *
+ * @param id - Image primary key.
+ */
+export async function removeImageRecord(
+  id: string,
+): Promise<RemoveImageResult> {
+  const database = await prepareDatabase();
+
+  return database.transaction(async (tx) => {
+    const [blocking] = await tx
       .select({ value: count() })
       .from(billboards)
       .where(
         and(eq(billboards.imageId, id), ne(billboards.status, "completed")),
-      )
-      .all();
+      );
 
     if (Number(blocking?.value ?? 0) > 0) {
       return { ok: false, error: blockedImageMessage };
     }
 
-    const [image] = tx
+    const [image] = await tx
       .select({ imageUrl: images.imageUrl })
       .from(images)
-      .where(eq(images.id, id))
-      .all();
+      .where(eq(images.id, id));
 
     if (!image) {
       return { ok: false, error: "This image no longer exists." };
     }
 
-    tx.update(billboards)
+    await tx
+      .update(billboards)
       .set({ imageId: null, updatedAt: new Date() })
-      .where(eq(billboards.imageId, id))
-      .run();
+      .where(eq(billboards.imageId, id));
 
-    const removed = tx
+    const removed = await tx
       .delete(images)
       .where(eq(images.id, id))
-      .returning({ id: images.id })
-      .all();
+      .returning({ id: images.id });
 
     if (removed.length === 0) {
       return { ok: false, error: "This image no longer exists." };

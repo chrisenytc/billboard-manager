@@ -23,7 +23,7 @@ export async function GET(
   }
 
   const { billboard_id } = await params;
-  const billboard = billboardDownload(billboard_id);
+  const billboard = await billboardDownload(billboard_id);
 
   if (!billboard?.billboardImageUrl) {
     return Response.json(

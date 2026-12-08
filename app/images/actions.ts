@@ -87,7 +87,7 @@ export async function createImage(
       contentType: sniffed.contentType,
       extension: sniffed.extension,
     });
-    insertImage({ name, imageUrl });
+    await insertImage({ name, imageUrl });
   } catch (error) {
     if (imageUrl) {
       await deleteImageObject(imageUrl).catch(() => undefined);
@@ -117,7 +117,7 @@ export async function deleteImage(
     return { ok: false, error: "This image no longer exists." };
   }
 
-  const result = removeImageRecord(id);
+  const result = await removeImageRecord(id);
 
   if (!result.ok) return { ok: false, error: result.error };
 

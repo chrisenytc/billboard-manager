@@ -1,33 +1,12 @@
 {
   "version": "7",
-  "dialect": "sqlite",
+  "dialect": "postgresql",
   "entries": [
     {
       "idx": 0,
-      "version": "6",
-      "when": 1796673103683,
-      "tag": "0000_init",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "6",
-      "when": 1796677694875,
-      "tag": "0001_image_optional_on_billboard",
-      "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "6",
-      "when": 1796685865144,
-      "tag": "0002_billboard_image_url",
-      "breakpoints": true
-    },
-    {
-      "idx": 3,
-      "version": "6",
-      "when": 1796687521159,
-      "tag": "0003_users",
+      "version": "7",
+      "when": 1796692500298,
+      "tag": "0000_wise_harpoon",
       "breakpoints": true
     }
   ]

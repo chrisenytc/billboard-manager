@@ -1,3 +1,11 @@
+/**
+ * Billboard form and status rules.
+ *
+ * `created` to `active` only. `active` to `paused` or `completed`.
+ * `paused` to `active` or `completed`. `completed` cannot move. Editing
+ * and removal are allowed only for `created`, and editing is also allowed
+ * for `paused`. The database functions repeat these checks.
+ */
 import { type BillboardStatus, billboardStatuses } from "@/db/schema";
 
 export const billboardNameMaxLength = 80;
@@ -40,6 +48,11 @@ export function isBillboardStatus(value: string): value is BillboardStatus {
   return (billboardStatuses as readonly string[]).includes(value);
 }
 
+/**
+ * Statuses a board is allowed to move to from `status`.
+ *
+ * @param status - Current status.
+ */
 export function nextBillboardStatuses(status: BillboardStatus) {
   return statusMoves[status];
 }

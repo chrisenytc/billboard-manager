@@ -1,3 +1,11 @@
+/**
+ * Composes the billboard PNG.
+ *
+ * The QR payload is the website origin plus `?billboard_id=`. Localhost
+ * stays on HTTP. Every other domain uses HTTPS. The code is placed in the
+ * largest white square in the source image. This runs only when a
+ * billboard is created.
+ */
 import QRCode from "qrcode";
 import sharp from "sharp";
 
@@ -10,6 +18,12 @@ type WhiteSquare = {
   height: number;
 };
 
+/**
+ * Builds the URL encoded in the QR code.
+ *
+ * @param domain - Stored website domain, without a scheme.
+ * @param billboardId - Billboard primary key.
+ */
 export function billboardVisitUrl(domain: string, billboardId: string) {
   const protocol = domain.startsWith("localhost") ? "http" : "https";
   return `${protocol}://${domain}?billboard_id=${billboardId}`;
@@ -26,6 +40,17 @@ function isWhite(data: Uint8Array, offset: number, channels: number) {
   return alpha >= 200 && dullest >= 235 && brightest - dullest <= 18;
 }
 
+/**
+ * Finds the largest near-white rectangle in raw image pixels.
+ *
+ * Pixels must be almost white and almost gray. A tinted panel is ignored.
+ * Returns `null` when no usable square exists.
+ *
+ * @param data - Raw pixel bytes from sharp.
+ * @param width - Image width in pixels.
+ * @param height - Image height in pixels.
+ * @param channels - Channel count, including alpha when present.
+ */
 export function findWhiteSquare(
   data: Uint8Array,
   width: number,
@@ -102,6 +127,15 @@ export function findWhiteSquare(
   return best;
 }
 
+/**
+ * Downloads the source image and paints the QR code into its white square.
+ *
+ * The square must leave at least 32 pixels for the code after padding.
+ * Call this only from billboard creation.
+ *
+ * @param input - Public source URL and the visit URL to encode.
+ * @returns PNG bytes to upload.
+ */
 export async function composeBillboardImage(input: {
   sourceUrl: string;
   visitUrl: string;

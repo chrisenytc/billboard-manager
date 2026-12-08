@@ -1,7 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  serverExternalPackages: ["sharp", "qrcode"],
+  output: "standalone",
+  serverExternalPackages: ["sharp", "qrcode", "pg"],
   experimental: {
     agentFeedback: true,
     serverActions: {

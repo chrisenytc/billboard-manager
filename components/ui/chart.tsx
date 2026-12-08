@@ -92,7 +92,6 @@ const ChartStyle = ({ id, config }: { id: string; config: ChartConfig }) => {
   return (
     <style
       // Chart colors are written as CSS variables from the local chart config.
-      // biome-ignore lint/security/noDangerouslySetInnerHtml: generated CSS variables, not user HTML
       dangerouslySetInnerHTML={{
         __html: Object.entries(THEMES)
           .map(
@@ -196,7 +195,7 @@ function ChartTooltipContent({
         className,
       )}
     >
-      {!nestLabel ? tooltipLabel : null}
+      {nestLabel ? null : tooltipLabel}
       <div className="grid gap-1.5">
         {payload
           .filter((item) => item.type !== "none")

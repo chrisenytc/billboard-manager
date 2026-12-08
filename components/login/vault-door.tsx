@@ -1,5 +1,12 @@
 "use client";
 
+/**
+ * Vault animation played after a successful sign-in.
+ *
+ * The page navigates when this finishes, so the durations are part of the
+ * sign-in flow. Changing them changes how long `/login` stays visible.
+ * Order is travel, seal, conceal, then hold.
+ */
 import {
   GlobeIcon,
   ImageIcon,

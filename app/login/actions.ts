@@ -1,8 +1,12 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { findUserCredentials } from "@/db/users";
-import { passwordsMatch } from "@/lib/password";
+import { findUserCredentials, replacePasswordHash } from "@/db/users";
+import {
+  hashPassword,
+  needsPasswordUpgrade,
+  passwordsMatch,
+} from "@/lib/password";
 import { clearSession, setSession } from "@/lib/session";
 
 export type SignInState = {
@@ -25,6 +29,16 @@ function readPassword(formData: FormData) {
   return typeof value === "string" ? value : "";
 }
 
+/**
+ * Checks the password and sets the session cookie.
+ *
+ * A matching legacy SHA-256 hash is replaced with scrypt first. The return
+ * value is `{ ok: true }` with no redirect so the login page can finish the
+ * vault animation before navigating.
+ *
+ * @param _state - Previous form state. Unused.
+ * @param formData - `username` and `password` fields.
+ */
 export async function signIn(
   _state: SignInState,
   formData: FormData,
@@ -48,7 +62,7 @@ export async function signIn(
     };
   }
 
-  const user = findUserCredentials(username);
+  const user = await findUserCredentials(username);
 
   if (!user || !passwordsMatch(password, user.passwordHash)) {
     return {
@@ -56,6 +70,10 @@ export async function signIn(
       noticeId: crypto.randomUUID(),
       error: "That username or password is incorrect.",
     };
+  }
+
+  if (needsPasswordUpgrade(user.passwordHash)) {
+    await replacePasswordHash(user.id, hashPassword(password));
   }
 
   await setSession(user);

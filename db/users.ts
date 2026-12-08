@@ -1,7 +1,11 @@
+/**
+ * User queries. Role rules are enforced here so a tampered form cannot
+ * remove an administrator or demote the last one.
+ */
 import { and, count, desc, eq, sql } from "drizzle-orm";
 import { connection } from "next/server";
 import { cache } from "react";
-import { db } from "./index";
+import { prepareDatabase } from "./index";
 import type { UserRole } from "./schema";
 import { users } from "./schema";
 
@@ -27,8 +31,9 @@ export type UserMutationResult =
 
 export const listUsers = cache(async (): Promise<UserListItem[]> => {
   await connection();
+  const database = await prepareDatabase();
 
-  return db
+  return database
     .select({
       id: users.id,
       name: users.name,
@@ -36,12 +41,21 @@ export const listUsers = cache(async (): Promise<UserListItem[]> => {
       role: users.role,
     })
     .from(users)
-    .orderBy(desc(users.createdAt))
-    .all();
+    .orderBy(desc(users.createdAt));
 });
 
-export function findUserById(id: string): PublicUser | null {
-  const [user] = db
+/**
+ * Loads the account behind a session token.
+ *
+ * A valid token whose user was removed returns `null`. Callers treat that
+ * as signed out. They must not redirect `/login` back to `/` on the token
+ * alone, or the browser reloads in a loop.
+ *
+ * @param id - `sub` claim from the session token.
+ */
+export async function findUserById(id: string): Promise<PublicUser | null> {
+  const database = await prepareDatabase();
+  const [user] = await database
     .select({
       id: users.id,
       name: users.name,
@@ -49,14 +63,16 @@ export function findUserById(id: string): PublicUser | null {
       role: users.role,
     })
     .from(users)
-    .where(eq(users.id, id))
-    .all();
+    .where(eq(users.id, id));
 
   return user ?? null;
 }
 
-export function findUserCredentials(username: string): UserCredentials | null {
-  const [user] = db
+export async function findUserCredentials(
+  username: string,
+): Promise<UserCredentials | null> {
+  const database = await prepareDatabase();
+  const [user] = await database
     .select({
       id: users.id,
       name: users.name,
@@ -65,35 +81,60 @@ export function findUserCredentials(username: string): UserCredentials | null {
       passwordHash: users.passwordHash,
     })
     .from(users)
-    .where(sql`lower(${users.username}) = ${username.trim().toLowerCase()}`)
-    .all();
+    .where(sql`lower(${users.username}) = ${username.trim().toLowerCase()}`);
 
   return user ?? null;
 }
 
-export function insertUser(input: {
+/**
+ * Replaces a stored password hash after a successful sign-in.
+ *
+ * Used to upgrade a legacy SHA-256 digest to scrypt. Do not call it for a
+ * failed password check.
+ *
+ * @param id - User primary key.
+ * @param passwordHash - New scrypt hash from `hashPassword`.
+ */
+export async function replacePasswordHash(id: string, passwordHash: string) {
+  const database = await prepareDatabase();
+
+  await database
+    .update(users)
+    .set({ passwordHash, updatedAt: new Date() })
+    .where(eq(users.id, id));
+}
+
+export async function insertUser(input: {
   name: string;
   username: string;
   passwordHash: string;
   role: UserRole;
-}): UserMutationResult {
-  if (findUserCredentials(input.username)) {
+}): Promise<UserMutationResult> {
+  if (await findUserCredentials(input.username)) {
     return { ok: false, error: "That username is already in use." };
   }
 
-  db.insert(users)
-    .values({
-      name: input.name,
-      username: input.username,
-      passwordHash: input.passwordHash,
-      role: input.role,
-    })
-    .run();
+  const database = await prepareDatabase();
+  await database.insert(users).values({
+    name: input.name,
+    username: input.username,
+    passwordHash: input.passwordHash,
+    role: input.role,
+  });
 
   return { ok: true };
 }
 
-export function updateUserRecord(
+/**
+ * Updates a user and refuses to demote the last administrator.
+ *
+ * An omitted password hash keeps the current hash. Usernames are compared
+ * case-insensitively, which the unique index does not do by itself.
+ *
+ * @param id - User primary key.
+ * @param input - Replacement profile. `passwordHash` is optional.
+ */
+export async function updateUserRecord(
   id: string,
   input: {
     name: string;
@@ -101,40 +142,39 @@ export function updateUserRecord(
     passwordHash?: string;
     role: UserRole;
   },
-): UserMutationResult {
-  return db.transaction((tx) => {
-    const [current] = tx
+): Promise<UserMutationResult> {
+  const database = await prepareDatabase();
+
+  return database.transaction(async (tx) => {
+    const [current] = await tx
       .select({
         id: users.id,
         role: users.role,
         passwordHash: users.passwordHash,
       })
       .from(users)
-      .where(eq(users.id, id))
-      .all();
+      .where(eq(users.id, id));
 
     if (!current) {
       return { ok: false, error: "This user no longer exists." };
     }
 
-    const [taken] = tx
+    const [taken] = await tx
       .select({ id: users.id })
       .from(users)
       .where(
         sql`lower(${users.username}) = ${input.username.toLowerCase()} and ${users.id} != ${id}`,
-      )
-      .all();
+      );
 
     if (taken) {
       return { ok: false, error: "That username is already in use." };
     }
 
     if (current.role === "ADMIN" && input.role === "USER") {
-      const [admins] = tx
+      const [admins] = await tx
         .select({ value: count() })
         .from(users)
-        .where(eq(users.role, "ADMIN"))
-        .all();
+        .where(eq(users.role, "ADMIN"));
 
       if (Number(admins?.value ?? 0) <= 1) {
         return {
@@ -144,7 +184,8 @@ export function updateUserRecord(
       }
     }
 
-    tx.update(users)
+    await tx
+      .update(users)
       .set({
         name: input.name,
         username: input.username,
@@ -152,20 +193,27 @@ export function updateUserRecord(
         role: input.role,
         updatedAt: new Date(),
       })
-      .where(eq(users.id, id))
-      .run();
+      .where(eq(users.id, id));
 
     return { ok: true };
   });
 }
 
-export function removeUser(id: string): UserMutationResult {
-  return db.transaction((tx) => {
-    const [current] = tx
+/**
+ * Deletes a non-administrator.
+ *
+ * Every `ADMIN` row is refused, including when more than one remains.
+ *
+ * @param id - User primary key.
+ */
+export async function removeUser(id: string): Promise<UserMutationResult> {
+  const database = await prepareDatabase();
+
+  return database.transaction(async (tx) => {
+    const [current] = await tx
       .select({ role: users.role })
       .from(users)
-      .where(eq(users.id, id))
-      .all();
+      .where(eq(users.id, id));
 
     if (!current) {
       return { ok: false, error: "This user no longer exists." };
@@ -175,11 +223,10 @@ export function removeUser(id: string): UserMutationResult {
       return { ok: false, error: "An administrator cannot be removed." };
     }
 
-    const removed = tx
+    const removed = await tx
       .delete(users)
       .where(and(eq(users.id, id), eq(users.role, "USER")))
-      .returning({ id: users.id })
-      .all();
+      .returning({ id: users.id });
 
     if (removed.length === 0) {
       return { ok: false, error: "This user no longer exists." };

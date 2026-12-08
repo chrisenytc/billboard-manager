@@ -1,3 +1,11 @@
+/**
+ * S3 object storage.
+ *
+ * The SDK uses `S3_ENDPOINT`. Browsers load files from `S3_PUBLIC_URL`.
+ * Inside Compose those differ: the endpoint is `http://seaweedfs:8333`
+ * and the public URL is the host port. Deletes strip the public URL to
+ * recover the key, then call the endpoint. Do not assume they are equal.
+ */
 import {
   CreateBucketCommand,
   DeleteObjectCommand,
@@ -58,6 +66,15 @@ async function ensureBucket(client: S3Client, bucket: string) {
   }
 }
 
+/**
+ * Stores bytes and returns the browser-facing URL.
+ *
+ * The bucket is created when it is missing. The key is
+ * `images/<uuid><extension>` under the public URL.
+ *
+ * @param input - File bytes, content type, and extension including the dot.
+ * @returns Public URL stored on an image or billboard row.
+ */
 export async function uploadImageObject(input: {
   bytes: Uint8Array;
   contentType: string;
@@ -85,6 +102,13 @@ export async function uploadImageObject(input: {
   return `${config.publicUrl}/${key}`;
 }
 
+/**
+ * Deletes an object when `imageUrl` starts with `S3_PUBLIC_URL`.
+ *
+ * URLs outside that prefix are ignored. A key containing `..` is refused.
+ *
+ * @param imageUrl - Public URL previously returned by {@link uploadImageObject}.
+ */
 export async function deleteImageObject(imageUrl: string) {
   const config = storageConfig();
   const prefix = `${config.publicUrl}/`;

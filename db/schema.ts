@@ -1,12 +1,20 @@
+/**
+ * Postgres tables shared by local development and Neon.
+ *
+ * Identifiers are text UUIDs generated in the application. Timestamps are
+ * `timestamptz`. Status and role values are also enforced with check
+ * constraints so a raw query cannot store a value the app does not handle.
+ */
 import { sql } from "drizzle-orm";
-import {
-  check,
-  index,
-  integer,
-  sqliteTable,
-  text,
-} from "drizzle-orm/sqlite-core";
+import { check, index, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 
+/**
+ * Legal billboard statuses, in lifecycle order.
+ *
+ * `created` can only become `active`. `active` can become `paused` or
+ * `completed`. `paused` can become `active` or `completed`. `completed`
+ * is terminal.
+ */
 export const billboardStatuses = [
   "created",
   "active",
@@ -28,17 +36,24 @@ function idColumn() {
 
 function timestampColumns() {
   return {
-    createdAt: integer("created_at", { mode: "timestamp" })
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" })
       .notNull()
-      .default(sql`(unixepoch())`),
-    updatedAt: integer("updated_at", { mode: "timestamp" })
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" })
       .notNull()
-      .default(sql`(unixepoch())`)
+      .defaultNow()
       .$onUpdate(() => new Date()),
   };
 }
 
-export const users = sqliteTable(
+/**
+ * Accounts. `username` is unique as stored. Lookups also compare
+ * `lower(username)`, so do not rely on the unique index alone for case.
+ *
+ * `password_hash` is a scrypt string. Older rows may still be a 64-character
+ * SHA-256 hex digest until the next successful sign-in upgrades them.
+ */
+export const users = pgTable(
   "users",
   {
     id: idColumn(),
@@ -53,21 +68,42 @@ export const users = sqliteTable(
   ],
 );
 
-export const images = sqliteTable("images", {
+/**
+ * Source artwork. `image_url` is the public object URL.
+ *
+ * Deleting an image clears `billboards.image_id`. It does not delete
+ * billboards, visits, or a generated board image.
+ */
+export const images = pgTable("images", {
   id: idColumn(),
   name: text("name").notNull(),
   imageUrl: text("image_url"),
   ...timestampColumns(),
 });
 
-export const websites = sqliteTable("websites", {
+/**
+ * Destination used when a QR code is composed.
+ *
+ * Removing a website is allowed only after every linked billboard is
+ * `completed`. Those completed boards, their visits, and their generated
+ * images are deleted with the website.
+ */
+export const websites = pgTable("websites", {
   id: idColumn(),
   name: text("name").notNull(),
   domain: text("domain").notNull(),
   ...timestampColumns(),
 });
 
-export const billboards = sqliteTable(
+/**
+ * A physical board.
+ *
+ * `image_id` is the source artwork and may be null after that image is
+ * removed. `billboard_image_url` is the composed PNG with the QR code. It
+ * is written only when the billboard is created. Do not regenerate it on
+ * edit and do not backfill it for older rows.
+ */
+export const billboards = pgTable(
   "billboards",
   {
     id: idColumn(),
@@ -93,7 +129,13 @@ export const billboards = sqliteTable(
   ],
 );
 
-export const visits = sqliteTable(
+/**
+ * One row per successful registration.
+ *
+ * Rows are inserted only for an `active` billboard. They are deleted only
+ * when that billboard is deleted.
+ */
+export const visits = pgTable(
   "visits",
   {
     id: idColumn(),

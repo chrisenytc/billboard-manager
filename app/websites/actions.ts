@@ -72,7 +72,7 @@ export async function createWebsite(
     return formNotice({ ok: false, fieldErrors });
   }
 
-  insertWebsite({ name, domain });
+  await insertWebsite({ name, domain });
   refreshWebsiteViews();
 
   return formNotice({ ok: true });
@@ -97,7 +97,7 @@ export async function updateWebsite(
     return formNotice({ ok: false, fieldErrors });
   }
 
-  const updated = updateWebsiteRecord(id, { name, domain });
+  const updated = await updateWebsiteRecord(id, { name, domain });
 
   if (!updated) {
     return formNotice({ ok: false, error: "This website no longer exists." });
@@ -121,7 +121,7 @@ export async function deleteWebsite(
     });
   }
 
-  const result = removeWebsite(id);
+  const result = await removeWebsite(id);
 
   if (!result.ok) {
     return deleteNotice({ ok: false, error: result.error });

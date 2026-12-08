@@ -1,3 +1,11 @@
+/**
+ * Shell around every page.
+ *
+ * `/login` renders without the sidebar. Every other path requires
+ * `currentUser()`. Do not redirect a logged-in visitor away from `/login`
+ * in the proxy. A token for a missing user would bounce between `/` and
+ * `/login`.
+ */
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";

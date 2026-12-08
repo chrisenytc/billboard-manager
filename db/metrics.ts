@@ -1,7 +1,14 @@
+/**
+ * Dashboard aggregates. Counts from Postgres may arrive as strings, so
+ * every total is passed through `Number`.
+ *
+ * The chart groups visit months in UTC. Changing that timezone changes
+ * which month a visit near midnight is counted in.
+ */
 import { and, count, eq, gte, lt, sql } from "drizzle-orm";
 import { connection } from "next/server";
 import { cache } from "react";
-import { db } from "./index";
+import { prepareDatabase } from "./index";
 import { billboards, images, visits, websites } from "./schema";
 
 export type DashboardMetrics = {
@@ -37,27 +44,32 @@ function readCount(
     value: number;
   }[],
 ) {
-  return rows[0]?.value ?? 0;
+  return Number(rows[0]?.value ?? 0);
 }
 
+/**
+ * The four dashboard figures: active boards, visits this month, images,
+ * and websites. Do not add a fifth figure without a product change.
+ */
 export const getDashboardMetrics = cache(
   async (): Promise<DashboardMetrics> => {
     await connection();
 
+    const database = await prepareDatabase();
     const { start, end } = currentMonthRange();
 
     const [activeBillboards, monthlyVisits, imageCount, websiteCount] =
       await Promise.all([
-        db
+        database
           .select({ value: count() })
           .from(billboards)
           .where(eq(billboards.status, "active")),
-        db
+        database
           .select({ value: count() })
           .from(visits)
           .where(and(gte(visits.createdAt, start), lt(visits.createdAt, end))),
-        db.select({ value: count() }).from(images),
-        db.select({ value: count() }).from(websites),
+        database.select({ value: count() }).from(images),
+        database.select({ value: count() }).from(websites),
       ]);
 
     return {
@@ -85,16 +97,23 @@ function lastTwelveMonths(now = new Date()) {
   });
 }
 
+/**
+ * Visit totals for the last twelve months, including months with zero.
+ *
+ * Month keys use `to_char(... AT TIME ZONE 'UTC', 'YYYY-MM')`. The labels
+ * shown on the chart are separate from those keys.
+ */
 export const getYearlyVisits = cache(async (): Promise<YearlyVisits> => {
   await connection();
 
+  const database = await prepareDatabase();
   const months = lastTwelveMonths();
   const start = months[0]?.start ?? new Date();
   const end = new Date(months.at(-1)?.start ?? start);
   end.setMonth(end.getMonth() + 1);
 
-  const monthKey = sql<string>`strftime('%Y-%m', ${visits.createdAt}, 'unixepoch', 'localtime')`;
-  const rows = await db
+  const monthKey = sql<string>`to_char(${visits.createdAt} AT TIME ZONE 'UTC', 'YYYY-MM')`;
+  const rows = await database
     .select({
       month: monthKey,
       visits: count(),
@@ -106,7 +125,7 @@ export const getYearlyVisits = cache(async (): Promise<YearlyVisits> => {
   const visitsByMonth = new Map(rows.map((row) => [row.month, row.visits]));
   const points = months.map((month) => ({
     month: month.label,
-    visits: visitsByMonth.get(month.key) ?? 0,
+    visits: Number(visitsByMonth.get(month.key) ?? 0),
   }));
 
   return {

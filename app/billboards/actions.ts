@@ -77,6 +77,15 @@ function readBillboardFields(formData: FormData) {
   };
 }
 
+/**
+ * Creates a billboard and composes its QR image.
+ *
+ * The image is generated only here. If the insert fails, the uploaded
+ * object is deleted so storage does not keep an unused PNG.
+ *
+ * @param _state - Previous form state. Unused.
+ * @param formData - Name, location, reference, website, and source image.
+ */
 export async function createBillboard(
   _state: BillboardFormState,
   formData: FormData,
@@ -93,7 +102,7 @@ export async function createBillboard(
     return formNotice({ ok: false, fieldErrors: fields.fieldErrors });
   }
 
-  const sources = billboardSources(fields.websiteId, fields.imageId);
+  const sources = await billboardSources(fields.websiteId, fields.imageId);
 
   if (!sources.ok) {
     return formNotice({ ok: false, error: sources.error });
@@ -112,7 +121,7 @@ export async function createBillboard(
       contentType: "image/png",
       extension: ".png",
     });
-    const result = insertBillboard({
+    const result = await insertBillboard({
       id,
       name: fields.name,
       location: fields.location,
@@ -145,6 +154,14 @@ export async function createBillboard(
   return formNotice({ ok: true });
 }
 
+/**
+ * Updates a `created` or `paused` billboard without regenerating the QR
+ * image. Changing the website or source image does not change the code
+ * already printed on the board.
+ *
+ * @param _state - Previous form state. Unused.
+ * @param formData - Billboard id and replacement fields.
+ */
 export async function updateBillboard(
   _state: BillboardFormState,
   formData: FormData,
@@ -169,7 +186,7 @@ export async function updateBillboard(
     return formNotice({ ok: false, fieldErrors: fields.fieldErrors });
   }
 
-  const result = updateBillboardRecord(id, fields);
+  const result = await updateBillboardRecord(id, fields);
 
   if (!result.ok) {
     return formNotice({ ok: false, error: result.error });
@@ -188,7 +205,7 @@ export async function setBillboardStatus(
     return { ok: false, error: "This billboard no longer exists." };
   }
 
-  const result = changeBillboardStatus(id, status);
+  const result = await changeBillboardStatus(id, status);
 
   if (!result.ok) {
     return result;
@@ -209,7 +226,7 @@ export async function deleteBillboard(
     return { ok: false, error: "This billboard no longer exists." };
   }
 
-  const result = removeBillboard(id);
+  const result = await removeBillboard(id);
 
   if (!result.ok) {
     return result;

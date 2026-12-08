@@ -1,23 +1,26 @@
+/**
+ * Inserts the first administrator when `users` is empty.
+ *
+ * The account is `admin` / `admin` so a new database can be opened. It is
+ * not recreated later, and existing rows are never overwritten. Change the
+ * password after the first sign-in.
+ */
 import { count } from "drizzle-orm";
-import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import { hashPassword } from "@/lib/password";
+import type { AppDatabase } from "./index";
 import * as schema from "./schema";
 
-export function seedDatabase(database: BetterSQLite3Database<typeof schema>) {
-  const [userCount] = database
+export async function seedDatabase(database: AppDatabase) {
+  const [userCount] = await database
     .select({ value: count() })
-    .from(schema.users)
-    .all();
+    .from(schema.users);
 
   if (Number(userCount?.value ?? 0) > 0) return;
 
-  database
-    .insert(schema.users)
-    .values({
-      name: "Administrator",
-      username: "admin",
-      passwordHash: hashPassword("admin"),
-      role: "ADMIN",
-    })
-    .run();
+  await database.insert(schema.users).values({
+    name: "Administrator",
+    username: "admin",
+    passwordHash: hashPassword("admin"),
+    role: "ADMIN",
+  });
 }

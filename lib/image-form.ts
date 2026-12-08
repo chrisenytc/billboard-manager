@@ -50,6 +50,16 @@ export function imageFormMessage(fieldErrors: ImageFieldErrors) {
   );
 }
 
+/**
+ * Recognizes JPEG, PNG, GIF, and WebP from magic bytes.
+ *
+ * This is the type stored and uploaded. The browser content type is only
+ * a first filter, so a renamed file still has to match one of these.
+ *
+ * @param bytes - Start of the uploaded file. The whole file is accepted.
+ * @returns The content type and extension, or `null` when the file is not
+ * one of those images.
+ */
 export function sniffImage(bytes: Uint8Array) {
   if (
     bytes.length >= 3 &&

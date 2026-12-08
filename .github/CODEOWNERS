@@ -1,0 +1,3 @@
+# GitHub reads this file from .github/CODEOWNERS.
+# Replace the login if the repository owner is different.
+* @chrisenytc
