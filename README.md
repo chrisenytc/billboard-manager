@@ -11,9 +11,11 @@
 
 ## Quick start
 
-You need Node.js 26.14.0, Docker with Compose, and a copy of this repository.
+You need Node.js 26.14.0 and Docker with Compose.
 
 ```bash
+git clone git@github.com:chrisenytc/billboard-manager.git
+cd billboard-manager
 cp .env.example .env
 npm run dev
 ```
