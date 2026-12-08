@@ -16,6 +16,10 @@ export const billboardStatuses = [
 
 export type BillboardStatus = (typeof billboardStatuses)[number];
 
+export const userRoles = ["ADMIN", "USER"] as const;
+
+export type UserRole = (typeof userRoles)[number];
+
 function idColumn() {
   return text("id")
     .primaryKey()
@@ -33,6 +37,21 @@ function timestampColumns() {
       .$onUpdate(() => new Date()),
   };
 }
+
+export const users = sqliteTable(
+  "users",
+  {
+    id: idColumn(),
+    name: text("name").notNull(),
+    username: text("username").notNull().unique(),
+    passwordHash: text("password_hash").notNull(),
+    role: text("role", { enum: userRoles }).notNull(),
+    ...timestampColumns(),
+  },
+  (table) => [
+    check("users_role_check", sql`${table.role} in ('ADMIN', 'USER')`),
+  ],
+);
 
 export const images = sqliteTable("images", {
   id: idColumn(),

@@ -29,6 +29,12 @@ const tones = {
     media:
       "bg-linear-to-br from-emerald-300/35 to-teal-500/20 text-emerald-50 ring-emerald-200/40",
   },
+  cyan: {
+    card: "bg-[radial-gradient(90%_70%_at_100%_0%,rgba(34,211,238,0.2),transparent_52%),radial-gradient(70%_80%_at_0%_100%,rgba(6,182,212,0.14),transparent_48%)] ring-cyan-400/30",
+    glow: "bg-cyan-400/25",
+    media:
+      "bg-linear-to-br from-cyan-300/35 to-sky-500/20 text-cyan-50 ring-cyan-200/40",
+  },
 } as const;
 
 export function SectionEmptyState({
@@ -39,6 +45,7 @@ export function SectionEmptyState({
   icon: Icon,
   tone,
   preview,
+  action,
 }: {
   title?: string;
   description?: string;
@@ -47,6 +54,7 @@ export function SectionEmptyState({
   icon: LucideIcon;
   tone: keyof typeof tones;
   preview: ReactNode;
+  action?: ReactNode;
 }) {
   const colors = tones[tone];
 
@@ -79,6 +87,7 @@ export function SectionEmptyState({
             <EmptyTitle className="text-base">{emptyTitle}</EmptyTitle>
             <EmptyDescription>{emptyDescription}</EmptyDescription>
           </EmptyHeader>
+          {action}
           {preview}
         </Empty>
       </Card>
@@ -159,6 +168,34 @@ export function WebsitePreview() {
         <div className="h-2 w-5/6 rounded-full bg-white/8" />
         <div className="mt-2 h-16 rounded-lg bg-linear-to-br from-emerald-300/35 to-transparent" />
       </div>
+    </div>
+  );
+}
+
+export function UserPreview() {
+  return (
+    <div
+      aria-hidden="true"
+      className="mt-10 w-full max-w-sm overflow-hidden rounded-2xl border border-cyan-300/25 bg-white/4 shadow-[0_24px_50px_-28px_rgba(34,211,238,0.85)]"
+    >
+      {[
+        ["Administrator", "Admin"],
+        ["Casey", "User"],
+      ].map(([name, role]) => (
+        <div
+          key={name}
+          className="flex items-center justify-between border-b border-white/8 px-4 py-3 last:border-b-0"
+        >
+          <div className="flex items-center gap-3">
+            <span className="size-8 rounded-full bg-cyan-300/25 ring-1 ring-cyan-200/30" />
+            <span className="h-2.5 w-24 rounded-full bg-white/20" />
+          </div>
+          <span className="rounded-full bg-cyan-400/15 px-2 py-0.5 text-[10px] text-cyan-50 ring-1 ring-cyan-300/30">
+            {role}
+          </span>
+          <span className="sr-only">{name}</span>
+        </div>
+      ))}
     </div>
   );
 }

@@ -4,6 +4,7 @@ import Database from "better-sqlite3";
 import { drizzle } from "drizzle-orm/better-sqlite3";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 import * as schema from "./schema";
+import { seedDatabase } from "./seed";
 
 const dataDirectory = path.join(process.cwd(), "data");
 const databasePath = path.join(dataDirectory, "billboard.sqlite");
@@ -25,3 +26,4 @@ if (process.env.NODE_ENV !== "production") {
 export const db = drizzle(sqlite, { schema });
 
 migrate(db, { migrationsFolder: path.join(process.cwd(), "drizzle") });
+seedDatabase(db);

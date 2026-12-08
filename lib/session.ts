@@ -1,0 +1,47 @@
+import { cookies } from "next/headers";
+import { connection } from "next/server";
+import { cache } from "react";
+import { findUserById, type PublicUser } from "@/db/users";
+import {
+  sessionCookieName,
+  signSessionToken,
+  verifySessionToken,
+} from "@/lib/jwt";
+
+export const currentUser = cache(async (): Promise<PublicUser | null> => {
+  await connection();
+  const store = await cookies();
+  const token = store.get(sessionCookieName)?.value;
+
+  if (!token) return null;
+
+  const claims = verifySessionToken(token);
+
+  if (!claims) return null;
+
+  return findUserById(claims.sub);
+});
+
+export async function setSession(user: PublicUser) {
+  const store = await cookies();
+  store.set(
+    sessionCookieName,
+    signSessionToken({
+      sub: user.id,
+      name: user.name,
+      username: user.username,
+      role: user.role,
+    }),
+    {
+      httpOnly: true,
+      sameSite: "lax",
+      path: "/",
+      secure: process.env.NODE_ENV === "production",
+    },
+  );
+}
+
+export async function clearSession() {
+  const store = await cookies();
+  store.delete(sessionCookieName);
+}

@@ -5,9 +5,11 @@ import {
   ImageIcon,
   RectangleHorizontalIcon,
   SparklesIcon,
+  UsersIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 const menus = [
@@ -38,13 +40,22 @@ const menus = [
     idle: "text-foreground/75 hover:bg-emerald-400/10 hover:text-emerald-50",
     iconClass: "bg-emerald-400/15 text-emerald-200 ring-emerald-300/35",
   },
+  {
+    href: "/users",
+    label: "Users",
+    Icon: UsersIcon,
+    active:
+      "bg-[radial-gradient(120%_140%_at_100%_0%,rgba(34,211,238,0.34),transparent_55%)] text-cyan-50 ring-1 ring-cyan-300/40",
+    idle: "text-foreground/75 hover:bg-cyan-400/10 hover:text-cyan-50",
+    iconClass: "bg-cyan-400/15 text-cyan-200 ring-cyan-300/35",
+  },
 ] as const;
 
-export function TopSidebar() {
+export function TopSidebar({ account }: { account?: ReactNode }) {
   const pathname = usePathname();
 
   return (
-    <header className="sticky top-0 z-40 overflow-hidden border-b border-white/10 bg-card/75 backdrop-blur-xl">
+    <header className="vault-piece sticky top-0 z-40 overflow-hidden border-b border-white/10 bg-card/75 backdrop-blur-xl">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 overflow-hidden"
@@ -91,6 +102,7 @@ export function TopSidebar() {
             );
           })}
         </nav>
+        {account ? <div className="sm:ml-auto">{account}</div> : null}
       </div>
     </header>
   );

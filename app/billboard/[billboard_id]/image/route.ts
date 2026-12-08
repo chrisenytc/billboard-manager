@@ -1,5 +1,6 @@
 import { connection } from "next/server";
 import { billboardDownload } from "@/db/billboards";
+import { currentUser } from "@/lib/session";
 
 function fileName(name: string) {
   const cleaned = name
@@ -15,6 +16,12 @@ export async function GET(
   { params }: { params: Promise<{ billboard_id: string }> },
 ) {
   await connection();
+  const user = await currentUser();
+
+  if (!user) {
+    return Response.json({ error: "Sign in required." }, { status: 401 });
+  }
+
   const { billboard_id } = await params;
   const billboard = billboardDownload(billboard_id);
 
