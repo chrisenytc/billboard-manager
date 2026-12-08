@@ -191,14 +191,19 @@ function ImageForm({ onSaved }: { onSaved: () => void }) {
   }
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
+    // A form action resets the fields after the server responds, including
+    // when the upload fails. Submit from here so the name and file stay.
+    event.preventDefault();
     const fieldErrors = currentErrors();
     setClientErrors(fieldErrors);
     setValidated({ name: true, file: true });
 
     if (fieldErrors.name || fieldErrors.file) {
-      event.preventDefault();
       toast.error(imageFormMessage(fieldErrors));
+      return;
     }
+
+    formAction(new FormData(event.currentTarget));
   }
 
   const nameError = validated.name
@@ -209,7 +214,7 @@ function ImageForm({ onSaved }: { onSaved: () => void }) {
     : state.fieldErrors?.file;
 
   return (
-    <form action={formAction} className="grid gap-4" onSubmit={onSubmit}>
+    <form className="grid gap-4" onSubmit={onSubmit}>
       <DialogHeader>
         <DialogTitle>New image</DialogTitle>
         <DialogDescription>

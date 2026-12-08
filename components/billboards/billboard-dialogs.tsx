@@ -422,6 +422,9 @@ function BillboardForm({
   }
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
+    // A form action resets the fields after the server responds, including
+    // when creation fails. Submit from here so the entered values stay.
+    event.preventDefault();
     const fieldErrors = currentErrors();
     setClientErrors(fieldErrors);
     setValidated({
@@ -439,9 +442,11 @@ function BillboardForm({
       fieldErrors.websiteId ||
       fieldErrors.imageId
     ) {
-      event.preventDefault();
       toast.error(billboardFormMessage(fieldErrors));
+      return;
     }
+
+    formAction(new FormData(event.currentTarget));
   }
 
   const nameError = validated.name
@@ -462,7 +467,7 @@ function BillboardForm({
   const selectedImage = options.images.find((image) => image.id === imageId);
 
   return (
-    <form action={formAction} className="grid gap-4" onSubmit={onSubmit}>
+    <form className="grid gap-4" onSubmit={onSubmit}>
       <DialogHeader>
         <DialogTitle>{title}</DialogTitle>
         <DialogDescription>{description}</DialogDescription>

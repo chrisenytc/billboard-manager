@@ -9,6 +9,7 @@
 import {
   CreateBucketCommand,
   DeleteObjectCommand,
+  GetObjectCommand,
   HeadBucketCommand,
   PutObjectCommand,
   S3Client,
@@ -103,6 +104,70 @@ export async function uploadImageObject(input: {
 }
 
 /**
+ * Object key for a URL this app stored, or `null` when the URL is external.
+ *
+ * The public URL is what browsers load. The app reads and deletes that
+ * object through `S3_ENDPOINT`, so a loopback public host still works
+ * inside Compose.
+ */
+function storedObjectKey(imageUrl: string, config: StorageConfig) {
+  const prefix = `${config.publicUrl}/`;
+
+  if (!imageUrl.startsWith(prefix)) return null;
+
+  const key = decodeURIComponent(imageUrl.slice(prefix.length));
+
+  if (!key || key.includes("..")) {
+    throw new StorageError("Could not use the stored file.");
+  }
+
+  return key;
+}
+
+/**
+ * Reads a stored image through the S3 endpoint.
+ *
+ * Browser URLs under `S3_PUBLIC_URL` are not fetched. Inside Compose that
+ * host is the machine running the browser, which the app container cannot
+ * reach. Other URLs are fetched as-is.
+ *
+ * @param imageUrl - Public URL previously returned by {@link uploadImageObject}.
+ * @returns File bytes.
+ */
+export async function readImageObject(imageUrl: string) {
+  const config = storageConfig();
+  const key = storedObjectKey(imageUrl, config);
+
+  if (key) {
+    try {
+      const result = await clientFor(config).send(
+        new GetObjectCommand({
+          Bucket: config.bucket,
+          Key: key,
+        }),
+      );
+
+      if (!result.Body) {
+        throw new StorageError("Could not read the stored file.");
+      }
+
+      return new Uint8Array(await result.Body.transformToByteArray());
+    } catch (error) {
+      if (error instanceof StorageError) throw error;
+      throw new StorageError("Could not read the stored file.");
+    }
+  }
+
+  const response = await fetch(imageUrl);
+
+  if (!response.ok) {
+    throw new StorageError("Could not read the stored file.");
+  }
+
+  return new Uint8Array(await response.arrayBuffer());
+}
+
+/**
  * Deletes an object when `imageUrl` starts with `S3_PUBLIC_URL`.
  *
  * URLs outside that prefix are ignored. A key containing `..` is refused.
@@ -111,15 +176,18 @@ export async function uploadImageObject(input: {
  */
 export async function deleteImageObject(imageUrl: string) {
   const config = storageConfig();
-  const prefix = `${config.publicUrl}/`;
+  let key: string | null;
 
-  if (!imageUrl.startsWith(prefix)) return;
-
-  const key = decodeURIComponent(imageUrl.slice(prefix.length));
-
-  if (!key || key.includes("..")) {
-    throw new StorageError("Could not remove the stored file.");
+  try {
+    key = storedObjectKey(imageUrl, config);
+  } catch (error) {
+    if (error instanceof StorageError) {
+      throw new StorageError("Could not remove the stored file.");
+    }
+    throw error;
   }
+
+  if (!key) return;
 
   try {
     await clientFor(config).send(

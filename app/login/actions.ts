@@ -33,8 +33,8 @@ function readPassword(formData: FormData) {
  * Checks the password and sets the session cookie.
  *
  * A matching legacy SHA-256 hash is replaced with scrypt first. The return
- * value is `{ ok: true }` with no redirect so the login page can finish the
- * vault animation before navigating.
+ * value is `{ ok: true }` with no redirect so the login page can fade out
+ * before navigating.
  *
  * @param _state - Previous form state. Unused.
  * @param formData - `username` and `password` fields.

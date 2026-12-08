@@ -6,14 +6,12 @@ import {
   Loader2Icon,
   LockIcon,
   RectangleHorizontalIcon,
-  SparklesIcon,
   UserIcon,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import {
   type FormEvent,
   useActionState,
-  useCallback,
   useEffect,
   useId,
   useRef,
@@ -21,11 +19,12 @@ import {
 } from "react";
 import { toast } from "sonner";
 import { type SignInState, signIn } from "@/app/login/actions";
+import { BrandLockup } from "@/components/brand/logo";
+import { fadeOut } from "@/components/screen-fade";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
-import { VaultDoor } from "./vault-door";
 
 const emptyState: SignInState = { ok: false };
 
@@ -56,14 +55,6 @@ export function SignInForm() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const lastNotice = useRef<string | undefined>(undefined);
-  const enterApp = useCallback(() => {
-    document.documentElement.dataset.vaultReveal = "1";
-    window.setTimeout(() => {
-      delete document.documentElement.dataset.vaultReveal;
-    }, 2800);
-    router.push("/");
-    router.refresh();
-  }, [router]);
   const usernameId = useId();
   const passwordId = useId();
 
@@ -71,15 +62,26 @@ export function SignInForm() {
     if (!state.noticeId || state.noticeId === lastNotice.current) return;
     lastNotice.current = state.noticeId;
 
-    if (!state.ok) {
-      toast.error(
-        state.error ??
-          state.fieldErrors?.username ??
-          state.fieldErrors?.password ??
-          "Could not sign in.",
-      );
-    }
+    if (state.ok) return;
+
+    toast.error(
+      state.error ??
+        state.fieldErrors?.username ??
+        state.fieldErrors?.password ??
+        "Could not sign in.",
+    );
   }, [state]);
+
+  useEffect(() => {
+    if (!state.ok) return;
+
+    const timer = window.setTimeout(() => {
+      router.push("/");
+      router.refresh();
+    }, fadeOut());
+
+    return () => window.clearTimeout(timer);
+  }, [state.ok, router]);
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     if (!username.trim() || !password) {
@@ -99,16 +101,8 @@ export function SignInForm() {
 
   return (
     <section className="grid w-full max-w-4xl overflow-hidden rounded-3xl border border-white/10 bg-card/80 shadow-[0_30px_80px_-40px_rgba(34,211,238,0.45)] ring-1 ring-white/10 backdrop-blur-xl md:grid-cols-[1.05fr_0.95fr]">
-      {state.ok ? <VaultDoor direction="open" onDone={enterApp} /> : null}
       <aside className="relative hidden flex-col justify-between gap-10 overflow-hidden bg-[radial-gradient(90%_80%_at_0%_0%,rgba(167,139,250,0.28),transparent_55%),radial-gradient(80%_70%_at_100%_100%,rgba(34,211,238,0.18),transparent_50%)] p-8 md:flex">
-        <div className="flex items-center gap-2.5">
-          <span className="flex size-9 items-center justify-center rounded-xl bg-linear-to-br from-violet-400/30 via-cyan-400/15 to-emerald-400/25 text-cyan-100 ring-1 ring-cyan-300/40">
-            <SparklesIcon className="size-4" />
-          </span>
-          <span className="bg-linear-to-r from-violet-200 via-cyan-100 to-emerald-200 bg-clip-text text-sm font-semibold tracking-tight text-transparent">
-            Billboard Manager
-          </span>
-        </div>
+        <BrandLockup markClassName="size-9" />
         <div className="flex flex-col gap-3">
           <h1 className="max-w-xs text-3xl font-semibold tracking-tight">
             The outdoor board, in one place.
@@ -140,14 +134,7 @@ export function SignInForm() {
         </ul>
       </aside>
       <div className="relative flex flex-col justify-center gap-6 p-6 sm:p-8">
-        <div className="flex items-center gap-2.5 md:hidden">
-          <span className="flex size-8 items-center justify-center rounded-xl bg-linear-to-br from-violet-400/30 via-cyan-400/15 to-emerald-400/25 text-cyan-100 ring-1 ring-cyan-300/40">
-            <SparklesIcon className="size-4" />
-          </span>
-          <span className="text-sm font-semibold tracking-tight">
-            Billboard Manager
-          </span>
-        </div>
+        <BrandLockup className="md:hidden" />
         <div className="flex flex-col gap-1.5">
           <h2 className="text-2xl font-semibold tracking-tight">Sign in</h2>
           <p className="text-sm text-muted-foreground">

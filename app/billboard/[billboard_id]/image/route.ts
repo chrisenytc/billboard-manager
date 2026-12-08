@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import { billboardDownload } from "@/db/billboards";
 import { currentUser } from "@/lib/session";
+import { readImageObject } from "@/lib/storage";
 
 function fileName(name: string) {
   const cleaned = name
@@ -32,20 +33,20 @@ export async function GET(
     );
   }
 
-  const stored = await fetch(billboard.billboardImageUrl);
+  try {
+    const bytes = await readImageObject(billboard.billboardImageUrl);
 
-  if (!stored.ok) {
+    return new Response(Buffer.from(bytes), {
+      headers: {
+        "Content-Type": "image/png",
+        "Content-Disposition": `attachment; filename="${fileName(billboard.name)}"`,
+        "Cache-Control": "no-store",
+      },
+    });
+  } catch {
     return Response.json(
       { error: "Could not download this image." },
       { status: 502 },
     );
   }
-
-  return new Response(stored.body, {
-    headers: {
-      "Content-Type": stored.headers.get("content-type") ?? "image/png",
-      "Content-Disposition": `attachment; filename="${fileName(billboard.name)}"`,
-      "Cache-Control": "no-store",
-    },
-  });
 }

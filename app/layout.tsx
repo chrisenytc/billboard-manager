@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Suspense } from "react";
 import { AppFrame } from "@/components/dashboard/app-frame";
+import { ScreenFade } from "@/components/screen-fade";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import "./globals.css";
@@ -42,6 +43,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             className="flex min-h-full w-full flex-1 flex-col"
           >
             <Suspense fallback={null}>
+              <ScreenFade />
               <AppFrame>{children}</AppFrame>
             </Suspense>
             <Toaster position="bottom-right" theme="dark" richColors />

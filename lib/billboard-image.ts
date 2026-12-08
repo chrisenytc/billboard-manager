@@ -8,6 +8,7 @@
  */
 import QRCode from "qrcode";
 import sharp from "sharp";
+import { readImageObject, StorageError } from "@/lib/storage";
 
 export class BillboardImageError extends Error {}
 
@@ -128,7 +129,9 @@ export function findWhiteSquare(
 }
 
 /**
- * Downloads the source image and paints the QR code into its white square.
+ * Reads the source image and paints the QR code into its white square.
+ *
+ * Stored files are read through the S3 endpoint, not the browser URL.
  *
  * The square must leave at least 32 pixels for the code after padding.
  * Call this only from billboard creation.
@@ -140,13 +143,16 @@ export async function composeBillboardImage(input: {
   sourceUrl: string;
   visitUrl: string;
 }) {
-  const response = await fetch(input.sourceUrl);
+  let source: Uint8Array;
 
-  if (!response.ok) {
-    throw new BillboardImageError("Could not read the billboard image.");
+  try {
+    source = await readImageObject(input.sourceUrl);
+  } catch (error) {
+    if (error instanceof StorageError) {
+      throw new BillboardImageError("Could not read the billboard image.");
+    }
+    throw error;
   }
-
-  const source = Buffer.from(await response.arrayBuffer());
   const image = sharp(source).ensureAlpha();
   const { data, info } = await image
     .raw()
