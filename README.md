@@ -58,6 +58,12 @@ The response is JSON:
 
 The QR code on the billboard image does not call this route. It opens the destination website with the id in the query string, for example `https://example.com?billboard_id=BILLBOARD_ID`. A localhost domain uses `http` instead of `https`. That site reads `billboard_id` and calls the registration route above.
 
+## Billboard as a service
+
+Use [Blip](https://www.blipbillboards.com/) to put the artwork on a digital billboard. Blip is a self-serve billboard network: you choose locations, set a budget, and upload an image. You pay when the ad plays, and there is no long-term contract.
+
+Download the billboard image from this app and upload it to Blip. The QR code on that image opens your site with `billboard_id`, and the site registers the visit as described above. Billboard Manager keeps the catalog, the artwork, and the visits. Blip is where the image is shown.
+
 ## Configuration
 
 The app reads environment variables. It does not read secrets from the image.
