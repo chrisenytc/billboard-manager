@@ -300,11 +300,11 @@ export function BillboardSign({
           onError={() => setFailed(true)}
         />
       ) : null}
-      {visitCount !== null ? (
+      {visitCount === null ? null : (
         <span className="absolute right-2 bottom-2 rounded-full bg-black/60 px-2 py-1 text-xs font-medium text-white ring-1 ring-white/15">
           {visitCountLabel(visitCount)}
         </span>
-      ) : null}
+      )}
     </div>
   );
 

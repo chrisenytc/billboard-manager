@@ -2,7 +2,6 @@
 
 [![CI](https://github.com/chrisenytc/billboard-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/chrisenytc/billboard-manager/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) [![Node.js](https://img.shields.io/badge/node-26.14.0-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org/) [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/) [![Next.js](https://img.shields.io/badge/Next.js-16.5.1-000000?logo=nextdotjs)](https://nextjs.org/) [![Docker](https://img.shields.io/badge/ghcr.io-billboard--manager-2496ED?logo=docker&logoColor=white)](https://github.com/chrisenytc/billboard-manager/pkgs/container/billboard-manager)
 
-
 # Billboard Manager
 
 > Self-hosted Next.js app for outdoor boards: the artwork on them, the sites they advertise, and the visits they record.
@@ -29,35 +28,35 @@ Change that password after the first sign-in. The account is created only when t
 
 `npm run dev` builds the app image and starts three services:
 
-| Service | Address |
-| --- | --- |
-| App | [http://localhost:3000](http://localhost:3000) |
-| Postgres | `localhost:5432` |
+| Service   | Address                                                              |
+| --------- | -------------------------------------------------------------------- |
+| App       | [http://localhost:3000](http://localhost:3000)                       |
+| Postgres  | `localhost:5432`                                                     |
 | SeaweedFS | `localhost:8333` (S3). Ports 8080, 8888, and 9333 are published too. |
 
 ## Configuration
 
 The app reads environment variables. It does not read secrets from the image.
 
-| File | Used by |
-| --- | --- |
-| `.env` | `npm run dev` |
-| `.env.production` | `npm start` |
-| `.env.example` | Template committed to git. The other two files are ignored. |
+| File              | Used by                                                     |
+| ----------------- | ----------------------------------------------------------- |
+| `.env`            | `npm run dev`                                               |
+| `.env.production` | `npm start`                                                 |
+| `.env.example`    | Template committed to git. The other two files are ignored. |
 
 ### App
 
-| Variable | Required | Purpose |
-| --- | --- | --- |
-| `DATABASE_URL` | Yes | Postgres connection string. Use any provider. Add `sslmode=require` when that provider expects TLS. |
-| `AUTH_JWT_SECRET` | Yes | HMAC secret for session tokens. At least 32 characters. |
-| `S3_ENDPOINT` | Yes | S3 API the server calls. Inside Compose this is `http://seaweedfs:8333`. |
-| `S3_BUCKET` | Yes | Bucket for artwork and generated billboard images. |
-| `S3_ACCESS_KEY_ID` | Yes | S3 access key. |
-| `S3_SECRET_ACCESS_KEY` | Yes | S3 secret key. |
-| `S3_PUBLIC_URL` | Yes | Base URL browsers use to load images. On your machine this is `http://127.0.0.1:8333/billboard-images`. |
-| `S3_REGION` | No | Region sent to the S3 client. Defaults to `us-east-1`. |
-| `PORT` | No | Listen port. Defaults to `3000`. |
+| Variable               | Required | Purpose                                                                                                 |
+| ---------------------- | -------- | ------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`         | Yes      | Postgres connection string. Use any provider. Add `sslmode=require` when that provider expects TLS.     |
+| `AUTH_JWT_SECRET`      | Yes      | HMAC secret for session tokens. At least 32 characters.                                                 |
+| `S3_ENDPOINT`          | Yes      | S3 API the server calls. Inside Compose this is `http://seaweedfs:8333`.                                |
+| `S3_BUCKET`            | Yes      | Bucket for artwork and generated billboard images.                                                      |
+| `S3_ACCESS_KEY_ID`     | Yes      | S3 access key.                                                                                          |
+| `S3_SECRET_ACCESS_KEY` | Yes      | S3 secret key.                                                                                          |
+| `S3_PUBLIC_URL`        | Yes      | Base URL browsers use to load images. On your machine this is `http://127.0.0.1:8333/billboard-images`. |
+| `S3_REGION`            | No       | Region sent to the S3 client. Defaults to `us-east-1`.                                                  |
+| `PORT`                 | No       | Listen port. Defaults to `3000`.                                                                        |
 
 `S3_ENDPOINT` must be reachable from the app. `S3_PUBLIC_URL` must be reachable from the browser. Those two values are often different.
 
@@ -65,11 +64,11 @@ The app reads environment variables. It does not read secrets from the image.
 
 Compose uses these three variables to create the database container. The app itself uses `DATABASE_URL`.
 
-| Variable | Purpose |
-| --- | --- |
-| `POSTGRES_USER` | Database user. |
+| Variable            | Purpose            |
+| ------------------- | ------------------ |
+| `POSTGRES_USER`     | Database user.     |
 | `POSTGRES_PASSWORD` | Database password. |
-| `POSTGRES_DB` | Database name. |
+| `POSTGRES_DB`       | Database name.     |
 
 ## Run it
 
@@ -120,20 +119,20 @@ Vercel runs the Next.js server. Migrations still run on the first database conne
 
 ## Scripts
 
-| Script | What it does |
-| --- | --- |
-| `npm run dev` | Build and start Compose for development. |
-| `npm start` | Build and start Compose with `.env.production`. |
-| `npm run build` | Production Next.js build. The Docker image runs this too. |
-| `npm run start:next` | Run the standalone server on the host. The UI tests use this. |
-| `npm run lint` | Biome lint. |
-| `npm run format` | Biome lint with fixes and formatting. |
-| `npm run typecheck` | TypeScript without emitting files. |
-| `npm test` | Unit tests. |
-| `npm run test:coverage` | Unit tests with coverage. |
-| `npm run test:ui` | Playwright tests. They build the app and expect Postgres at `DATABASE_URL`. |
-| `npm run db:generate` | Generate a Drizzle migration from `db/schema.ts`. |
-| `npm run db:migrate` | Apply migrations with Drizzle Kit. The running app also migrates itself. |
+| Script                  | What it does                                                                |
+| ----------------------- | --------------------------------------------------------------------------- |
+| `npm run dev`           | Build and start Compose for development.                                    |
+| `npm start`             | Build and start Compose with `.env.production`.                             |
+| `npm run build`         | Production Next.js build. The Docker image runs this too.                   |
+| `npm run start:next`    | Run the standalone server on the host. The UI tests use this.               |
+| `npm run lint`          | Biome lint.                                                                 |
+| `npm run format`        | Biome lint with fixes and formatting.                                       |
+| `npm run typecheck`     | TypeScript without emitting files.                                          |
+| `npm test`              | Unit tests.                                                                 |
+| `npm run test:coverage` | Unit tests with coverage.                                                   |
+| `npm run test:ui`       | Playwright tests. They build the app and expect Postgres at `DATABASE_URL`. |
+| `npm run db:generate`   | Generate a Drizzle migration from `db/schema.ts`.                           |
+| `npm run db:migrate`    | Apply migrations with Drizzle Kit. The running app also migrates itself.    |
 
 Unit tests cover passwords, session tokens, form rules, billboard status, image sniffing, and route protection. The UI test signs in as the seeded administrator. The sign-in animation takes about six seconds, and the test waits for the dashboard heading.
 
